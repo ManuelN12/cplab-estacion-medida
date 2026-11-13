@@ -1,0 +1,26 @@
+# ---- TIA Portal: temporales y cachés (TIA Portal los regenera solo) ----
+tia/**/TMP/
+tia/**/Logs/
+tia/**/IM/SearchIndex/
+
+# Proyectos archivados: se guardan fuera del repositorio
+*.zap*
+
+# ---- Material del profesor y de terceros (no se publica) ----
+*.modx
+muaeci_*.py
+RFID_manual.py
+IP_PLC.txt
+*CIROS_senales*.xlsx
+Lista se*ales*.xlsx
+LibCECC/
+IODDs/
+SimCiros/
+Archivos y cosas para el proyecto de la estacion/
+3_Medida*.pdf
+*Measuring*.pdf
+
+# ---- Sistema ----
+Thumbs.db
+desktop.ini
+.DS_Store
