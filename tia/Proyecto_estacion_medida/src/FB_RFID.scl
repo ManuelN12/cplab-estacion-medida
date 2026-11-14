@@ -1,0 +1,90 @@
+﻿FUNCTION_BLOCK "FB_RFID"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR 
+      Etapa : Int;
+   END_VAR
+
+
+BEGIN
+	//Forzado
+	//Error del lector desde cualquier etapa salvo la 7 -> etapa 7
+	IF "iRF_Error" AND (#Etapa <> 7) THEN
+	    #Etapa := 7;
+	END_IF;
+	//Emergencia, etapa 0 va despues para que gane si ocurren las dos a la vez
+	IF "DB_Senales".Emergencia THEN
+	    #Etapa := 0;
+	END_IF;
+	
+	CASE #Etapa OF
+	    0://Reposo
+	        IF "DB_Senales".Leer AND NOT "iRF_AntenaOff" AND "iRF_TagPresente" AND "iRF_Listo" THEN
+	            #Etapa := 1;
+	        END_IF;
+	    1://Orden leer
+	        IF NOT "iRF_Listo" AND "iRF_TagPresente" THEN
+	            #Etapa := 2;
+	        END_IF;
+	    2://Leyendo
+	        IF "iRF_Listo" AND ("iRF_DirConf" = "oRF_Dir") THEN
+	            #Etapa := 3;
+	        END_IF;
+	    3://Leido
+	        IF "DB_Senales".Escribir AND "iRF_Listo" THEN
+	            #Etapa := 4;
+	        END_IF;
+	    4://Orden escribir
+	        IF NOT "iRF_Listo" AND "iRF_TagPresente" THEN
+	            #Etapa := 5;
+	        END_IF;
+	    5://Escribiendo
+	        IF "iRF_Listo" AND ("iRF_DirConf" = "oRF_Dir") THEN
+	            #Etapa := 6;
+	        END_IF;
+	    6://Escrito
+	        IF NOT "DB_Senales".Escribir THEN
+	            #Etapa := 0;
+	        END_IF;
+	    7://Error; Antena apagada para rearmar el lector
+	        IF "iRF_AntenaOff" AND NOT "iRF_Error" THEN
+	            #Etapa := 8;
+	        END_IF;
+	    8://Error RFID
+	        IF NOT "iRF_AntenaOff" AND NOT "DB_Senales".Leer AND NOT "DB_Senales".Escribir THEN
+	            #Etapa := 0;
+	        END_IF;
+	        
+	        
+	END_CASE;
+	
+	//Salidas al lector
+	"oRF_Leer" := (#Etapa = 1);
+	"oRF_Escribir" := (#Etapa = 4);
+	"oRF_AntenaOff" := (#Etapa = 7);
+	"oRF_Dir" := 16#0000; //Direccion del tag (0 en el simulador)
+	
+	//Copiar el dato leido mientras el lector esta ocupado (etapa 2)
+	IF (#Etapa = 2) AND NOT "iRF_Listo" THEN
+	    "DB_Senales".DatoLeido := "iRF_Datos";
+	END_IF;
+	
+	//Numero a grabar en el tag (etapa 4)
+	IF #Etapa = 4 THEN
+	    "oRF_DatosEscribir" := "DB_Senales".DatoEscribir;
+	END_IF;
+	
+	//Guardar el codigo de error (etapa 7)
+	IF #Etapa = 7 THEN
+	    "DB_Senales".CodigoError := "iRF_CodError";
+	END_IF;
+	
+	
+	//Respuestas a la estacion
+	"DB_Senales".Leido := (#Etapa = 3);
+	"DB_Senales".Escrito := (#Etapa = 6);
+	"DB_Senales".ErrorRFID := (#Etapa = 7) OR (#Etapa = 8);
+	
+	
+END_FUNCTION_BLOCK
+
