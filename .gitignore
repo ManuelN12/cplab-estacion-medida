@@ -21,6 +21,7 @@ Archivos y cosas para el proyecto de la estacion/
 *Measuring*.pdf
 
 # ---- Sistema ----
+*.db-journal
 Thumbs.db
 desktop.ini
 .DS_Store
