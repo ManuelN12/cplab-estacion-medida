@@ -25,3 +25,6 @@ Archivos y cosas para el proyecto de la estacion/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Comprimidos (copias del proyecto)
+*.zip
